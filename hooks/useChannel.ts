@@ -1,22 +1,28 @@
 /**
- * Realtime channel hook — bridges the conductor page and avatar page.
+ * Realtime channel hook (Convex-backed).
  *
- * Conductor publishes events ("speak", "slide-change", "panic").
- * Avatar subscribes and reacts (calls Tavus, swaps slide, etc).
+ * Bridges the conductor page and avatar page via the `channelEvents`
+ * table. Conductor calls `publish`. Avatar subscribes via Convex's
+ * reactive query — `useQuery(api.channel.latest, ...)` re-runs whenever a
+ * new event is inserted.
  *
- * Skeleton — wires up Supabase realtime in Phase 3 once Supabase env vars are set.
+ * The hook tracks the last event id it has handed to the consumer, so
+ * each event fires `onEvent` exactly once even though the reactive
+ * query may re-deliver the same row across renders.
  */
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import {
-  PITCH_CHANNEL,
-  getBrowserClient,
-  type ChannelEvent,
-} from "@/lib/supabase";
+import { useEffect, useRef } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import type { ChannelEvent } from "@/lib/types";
 
 export type ChannelStatus = "idle" | "connecting" | "ready" | "error";
+
+export type UseChannelOptions = {
+  pitchSessionId?: string;
+};
 
 export type UseChannelResult = {
   status: ChannelStatus;
@@ -24,39 +30,46 @@ export type UseChannelResult = {
   publish: (event: ChannelEvent) => Promise<void>;
 };
 
-/**
- * Subscribe to the pitch realtime channel. The handler fires on every
- * incoming event. Use the returned `publish` to send events out.
- *
- * TODO Phase 3: implement against Supabase realtime channels.
- *   - createBrowserClient().channel(PITCH_CHANNEL)
- *   - .on("broadcast", { event: "*" }, payload => handler(payload.payload))
- *   - .subscribe(status => setStatus(...))
- */
 export function useChannel(
   onEvent: (event: ChannelEvent) => void,
+  { pitchSessionId }: UseChannelOptions = {},
 ): UseChannelResult {
-  // Skeleton: fixed "ready" state. Phase 3 replaces this hook body with a
-  // real Supabase realtime subscription whose status is driven by the
-  // .subscribe() callback (no setState-in-effect issue at that point).
-  const [status] = useState<ChannelStatus>("ready");
+  // Latest handler in a ref so the subscription effect doesn't tear down
+  // every render.
   const handlerRef = useRef(onEvent);
-
-  // Keep latest handler in a ref via effect (React 19 lint disallows ref writes during render).
   useEffect(() => {
     handlerRef.current = onEvent;
   }, [onEvent]);
 
-  // Reference these so eslint doesn't drop the imports during the skeleton phase.
-  void getBrowserClient;
-  void PITCH_CHANNEL;
+  const latest = useQuery(api.channel.latest, { pitchSessionId });
+  const publishMutation = useMutation(api.channel.publish);
 
-  const publish = async (_event: ChannelEvent): Promise<void> => {
-    // TODO Phase 3:
-    // const supabase = getBrowserClient();
-    // const channel = supabase.channel(PITCH_CHANNEL);
-    // await channel.send({ type: "broadcast", event: "pitch-event", payload: event });
-    void _event;
+  // Derive status from the query result — no state needed.
+  // `useQuery` returns `undefined` while loading; non-undefined means
+  // the subscription is live (the row may still be `null` if no events yet).
+  const status: ChannelStatus = latest === undefined ? "connecting" : "ready";
+
+  // Track the last event id we delivered, so reactive re-renders don't
+  // double-fire `onEvent` for the same row.
+  const lastDeliveredIdRef = useRef<string | null>(null);
+
+  // Fire the handler on each new event.
+  useEffect(() => {
+    if (!latest) return;
+    const id = latest._id as unknown as string;
+    if (id === lastDeliveredIdRef.current) return;
+    lastDeliveredIdRef.current = id;
+
+    const event = {
+      type: latest.type,
+      ...(latest.payload ?? {}),
+    } as unknown as ChannelEvent;
+    handlerRef.current(event);
+  }, [latest]);
+
+  const publish = async (event: ChannelEvent): Promise<void> => {
+    const { type, ...payload } = event;
+    await publishMutation({ pitchSessionId, type, payload });
   };
 
   return { status, publish };

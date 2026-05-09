@@ -11,8 +11,9 @@
  */
 
 import { NextResponse } from "next/server";
+import { fetchQuery } from "convex/nextjs";
+import { api } from "@/convex/_generated/api";
 import { generateSegmentNarration } from "@/lib/claude";
-import { getPitch } from "@/lib/pitch-store";
 
 export const runtime = "nodejs"; // Anthropic SDK needs Node, not Edge.
 
@@ -37,11 +38,16 @@ export async function POST(req: Request) {
   }
 
   try {
-    const pitch = await getPitch(body.pitchId);
+    const pitch = await fetchQuery(api.pitches.get, {
+      id: body.pitchId as never,
+    });
     if (!pitch) {
       return NextResponse.json({ error: "Pitch not found" }, { status: 404 });
     }
-    const segment = pitch.segments.find((s) => s.id === body.segmentId);
+    const segment = pitch.segments.find(
+      (s: { _id: string }) =>
+        (s._id as unknown as string) === body.segmentId,
+    );
     if (!segment) {
       return NextResponse.json(
         { error: "Segment not found" },

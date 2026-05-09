@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useChannel } from "@/hooks/useChannel";
 import { TavusEmbed } from "@/components/avatar/TavusEmbed";
 import { SlideOverlay } from "@/components/avatar/SlideOverlay";
-import type { Slide } from "@/lib/pitch-store";
+import type { Slide } from "@/lib/types";
 
 /**
  * Avatar page — full-screen on the projector via HDMI output 2.

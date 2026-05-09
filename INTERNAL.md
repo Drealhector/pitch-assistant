@@ -20,7 +20,7 @@ Plan reference: `~/.claude/plans/can-you-describe-becca-sequential-treasure.md` 
 | # | Decision | Reason |
 |---|---|---|
 | 1 | Two browser windows (conductor + avatar) over single split-screen | Lets conductor run on laptop while avatar is full-screen on projector via HDMI dual-output |
-| 2 | Supabase realtime over WebSocket-from-scratch | Less code, free tier fine for v1, swap later if needed |
+| 2 | Convex reactive queries over WebSocket-from-scratch | Founder already runs Convex elsewhere; reactive queries replace explicit channels |
 | 3 | Tavus CVI over self-hosted lip-sync (Hedra/SadTalker) | Ships in 3 weeks. Self-host saves 30× per pitch but costs 2-3 mo + 1 ML eng. Defer to v2. |
 | 4 | Sonnet 4.6 for narration, Opus 4.7 for Q&A | Sonnet is fast + cheap for scripted segments. Opus is more accurate for live Q&A under pressure. |
 | 5 | Push-to-talk over wake-word | Reliability. PTT is deterministic on stage; wake-word fails in noisy rooms. |
@@ -31,15 +31,16 @@ Plan reference: `~/.claude/plans/can-you-describe-becca-sequential-treasure.md` 
 - [ ] All `lib/*.ts` wrappers throw "not configured" until env vars are set. Wire them in Phase 1+.
 - [ ] No content yet under `content/becca-seed-pitch/`. Phase 6 work.
 - [ ] No real Tavus replica yet. Phase 1.
-- [ ] No Supabase tables yet. Schema goes in `scripts/init-db.sql` (TBD).
+- [ ] Convex schema is defined in `convex/schema.ts` but a deployment is not yet provisioned. Run `npx convex dev` to push it.
+- [ ] `convex/_generated/` contains placeholder stubs (committed so the project type-checks pre-`convex dev`). Convex regenerates them on first run; commit the resulting diff once.
 
 ## Cost tracker
 
 Update after every billing cycle.
 
-| Month | Tavus | Claude | OpenAI | Supabase | Vercel | Total |
+| Month | Tavus | Claude | OpenAI | Convex | Vercel | Total |
 |---|---|---|---|---|---|---|
-| _example_ | $99 | $4.20 | $0.80 | $0 | $0 | $104 |
+| _example_ | $99 | $4.20 | $0.80 | $25 (Convex Pro) | $0 | $129 |
 
 ## Risks log
 

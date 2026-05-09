@@ -5,7 +5,7 @@
  * Pure logic, no API. Implemented now so it can be unit-tested without keys.
  */
 
-import type { Slide } from "./pitch-store";
+import type { Slide } from "./types";
 
 /**
  * Find the best-matching slide for a body of text, or null if no match clears

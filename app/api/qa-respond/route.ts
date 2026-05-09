@@ -11,8 +11,9 @@
  */
 
 import { NextResponse } from "next/server";
+import { fetchQuery } from "convex/nextjs";
+import { api } from "@/convex/_generated/api";
 import { answerQA } from "@/lib/claude";
-import { getPitch } from "@/lib/pitch-store";
 
 export const runtime = "nodejs";
 
@@ -38,7 +39,9 @@ export async function POST(req: Request) {
   }
 
   try {
-    const pitch = await getPitch(body.pitchId);
+    const pitch = await fetchQuery(api.pitches.get, {
+      id: body.pitchId as never,
+    });
     if (!pitch) {
       return NextResponse.json({ error: "Pitch not found" }, { status: 404 });
     }

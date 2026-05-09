@@ -11,7 +11,7 @@ import {
   StatusBar,
   type ServiceStatus,
 } from "@/components/conductor/StatusBar";
-import type { PitchSegment, Slide } from "@/lib/pitch-store";
+import type { PitchSegment, Slide } from "@/lib/types";
 
 /**
  * Conductor page — runs on the laptop on stage.

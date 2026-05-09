@@ -1,6 +1,6 @@
 "use client";
 
-import type { Slide } from "@/lib/pitch-store";
+import type { Slide } from "@/lib/types";
 
 type Props = {
   slide: Slide | null;

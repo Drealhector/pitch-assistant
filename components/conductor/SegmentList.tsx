@@ -1,6 +1,6 @@
 "use client";
 
-import type { PitchSegment } from "@/lib/pitch-store";
+import type { PitchSegment } from "@/lib/types";
 
 type Props = {
   segments: PitchSegment[];
